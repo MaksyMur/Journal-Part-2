@@ -22,6 +22,9 @@ public class PlayerController : MonoBehaviour
 
     public float terminalSpeed = 10f;
 
+    public float coyoteTime = 0.3f; //how much extra time the player has to jump
+    private float coyoteTimeCounter = 0f; //how much of that time is currently remaining
+
 
 
     public enum FacingDirection
@@ -73,9 +76,20 @@ public class PlayerController : MonoBehaviour
         rb.linearVelocity.y
     );
 
-    if (playerInput.y > 0 && IsGrounded())
+//Coyote Time
+    if (IsGrounded() && rb.linearVelocity.y <= 0 && !isJumping)
+    {
+        coyoteTimeCounter = coyoteTime;
+    }
+    else
+    {
+        coyoteTimeCounter -= Time.deltaTime;
+    }
+
+    if (playerInput.y > 0 && coyoteTimeCounter > 0)
     {
         isJumping = true;
+        coyoteTimeCounter = 0f;
     }
 
     //Limit the maximum falling speed
