@@ -1,10 +1,25 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using System;
+
+public enum CharacterState
+{
+    idle, walking, jumping, falling, dead
+   
+}
+
 
 public class PlayerController : MonoBehaviour
 {
+    
     private FacingDirection facingDirection = FacingDirection.left;// Variable to track the current facing direction of the player
+    public CharacterState CurrentState { get; private set; } 
+
+    public Action OnStateChanged; // Event to notify when the character state changes
     public float moveSpeed = 5f;
+
+    
+
 
 
     
@@ -40,10 +55,13 @@ public class PlayerController : MonoBehaviour
 
         gravity = -2 * apexHeight / Mathf.Pow(apexTime, 2);
         jumpForce = 2 * apexHeight / apexTime;
+
+        ChangeState(CharacterState.idle); // Set the initial state to idle
     }
 
     void Update()
     {
+        if (CurrentState == CharacterState.dead) return; // If the player is dead, do not process input
         
         Vector2 playerInput = new Vector2();
 
@@ -66,7 +84,8 @@ public class PlayerController : MonoBehaviour
     }
 
         MovementUpdate(playerInput);
-
+        UpdateCharacterState();
+        
     }
 
     public void MovementUpdate(Vector2 playerInput)
@@ -105,7 +124,8 @@ public class PlayerController : MonoBehaviour
     public bool IsWalking()
     {
         // Check if the absolute value of the horizontal velocity is greater than a small threshold to determine if the player is walking
-        return Mathf.Abs(rb.linearVelocity.x) > 0.01f;
+        //return Mathf.Abs(rb.linearVelocity.x) > 0.01f;
+        return CurrentState == CharacterState.walking;
         
     }
 
@@ -147,8 +167,34 @@ public class PlayerController : MonoBehaviour
         return facingDirection;
     }
 
+    private void UpdateCharacterState()
+    {
+        if (CurrentState == CharacterState.dead)
+        return;
+
+    if (isJumping || rb.linearVelocity.y > 0.01f)
+    {
+        ChangeState(CharacterState.jumping);
+    }
+    else if (!IsGrounded())
+    {
+        ChangeState(CharacterState.falling);
+    }
+    else if (Mathf.Abs(rb.linearVelocity.x) > 0.01f)
+    {
+        ChangeState(CharacterState.walking);
+    }
+    else
+    {
+        ChangeState(CharacterState.idle);
+    }
+    }
+
     private void FixedUpdate()
     {
+    if (CurrentState == CharacterState.dead)
+        return;
+
     if (isJumping)
     {
         rb.linearVelocity = new Vector2(
@@ -162,13 +208,23 @@ public class PlayerController : MonoBehaviour
     {
         rb.linearVelocity += Vector2.up * gravity * Time.fixedDeltaTime;
     }
-   if (rb.linearVelocity.y < -terminalSpeed) 
+
+    if (rb.linearVelocity.y < -terminalSpeed)
     {
         rb.linearVelocity = new Vector2(
             rb.linearVelocity.x,
             -terminalSpeed
         );
     }
+    }
+
+    private void ChangeState(CharacterState State) // Method to change the current state of the player
+    {
+        if (CurrentState == State) return;
+
+       CurrentState = State;
+       OnStateChanged?.Invoke();
+
     }
 
     private void OnDrawGizmosSelected()
