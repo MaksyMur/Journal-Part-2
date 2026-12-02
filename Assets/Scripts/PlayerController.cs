@@ -20,6 +20,8 @@ public class PlayerController : MonoBehaviour
     public Vector2 groundCheckSize; // Size of the box used for ground checking
     public Vector2 groundCheckOffset; // Offset of the box used for ground checking relative to the player's position
 
+    public float terminalSpeed = 10f;
+
 
 
     public enum FacingDirection
@@ -74,6 +76,15 @@ public class PlayerController : MonoBehaviour
     if (playerInput.y > 0 && IsGrounded())
     {
         isJumping = true;
+    }
+
+    //Limit the maximum falling speed
+    if (rb.linearVelocity.y < -terminalSpeed)
+    {
+        rb.linearVelocity = new Vector2(
+            rb.linearVelocity.x,
+            -terminalSpeed
+        );
     }
 }
 
@@ -137,11 +148,11 @@ public class PlayerController : MonoBehaviour
     {
         rb.linearVelocity += Vector2.up * gravity * Time.fixedDeltaTime;
     }
-    else
+   if (rb.linearVelocity.y < -terminalSpeed) 
     {
         rb.linearVelocity = new Vector2(
             rb.linearVelocity.x,
-            0f
+            -terminalSpeed
         );
     }
     }
